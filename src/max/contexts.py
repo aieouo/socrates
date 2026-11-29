@@ -42,10 +42,11 @@ class Context(MemoryContext):
     branch = Field()
     step = Field(default=0)
 
-    is_finished = Field(default=False)
+    status = Field()
+    notice_id = Field()
 
-    admin_mid = Field()
-    user_mid = Field()
+    timer = Field()
+    message_id = Field()
 
     group_id = Field()
     group = Field()
@@ -61,7 +62,6 @@ class Context(MemoryContext):
 
     answers = Field(factory=list)
     points = Field(default=0)
-
     feedback = Field(default="")
 
     def __init__(self, chat_id: int | None, user_id: int | None, **kwargs) -> None:
@@ -86,7 +86,7 @@ class Context(MemoryContext):
         return self.branch and f"{self.branch.__name__}{self.step}"
 
     @property
-    def login(self) -> str:
+    def entry_notice(self) -> str:
         return f"Идентификатор: {self.user_id}\nПользователь: {self.full_name}"
 
     @property
@@ -102,8 +102,8 @@ class Context(MemoryContext):
         ).strip()
 
     @property
-    def logout(self) -> str:
-        return f"Статус: {'Завершено' if self.is_finished else 'Прервано'}\n{self.login}\n{self.result}"
+    def exit_notice(self) -> str:
+        return f"Статус: {self.status}\n{self.entry_notice}\n{self.result}"
 
     def next_state(self) -> None:
         self.step += 1

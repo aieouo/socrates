@@ -6,6 +6,7 @@ from maxapi.types import MessageCallback, MessageCreated
 
 from src.max.contexts import Context
 from src.max.limiters import Injection
+from src.max.services import stop, update_timer
 from src.max.states import Admin, User
 from src.messages.buttons import Payload
 from src.settings import logger
@@ -22,11 +23,12 @@ type MessageCallbackWrapper = Callable[[MessageCallback, Context, Payload], Awai
 async def transactor(context: Context) -> AsyncGenerator[None, None]:
     context.next_state()
     Injection.set(context.limiter)
+    update_timer(context)
     try:
         yield
-    except Exception:
-        await context.clear()
-        raise
+    except Exception as error:
+        logger.info("%s", error)
+        await stop(context)
     finally:
         Injection.reset()
 

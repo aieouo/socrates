@@ -5,31 +5,30 @@ from multiprocessing import get_context
 from os import cpu_count
 from random import choice
 
-from maxapi import Bot, Dispatcher
 from maxapi.filters.command import Command, CommandStart
 from maxapi.types import InputMediaBuffer, MessageCallback, MessageCreated
 
 from src.constants.permutations import PERMUTATIONS
 from src.constants.progress_bars import PROGRESS_BARS
 from src.constants.statements import AdminStatement, UserStatement
-from src.constants.texts import AdminSelectionText, CommonText, UserSelectionText
+from src.constants.texts import AdminSelectionText, StatusText, UserSelectionText
 from src.db.queries.results import add_result
 from src.db.queries.rows import get_rows
 from src.integrations.gigachat import GigaChat
 from src.max.contexts import Context
+from src.max.core import bot, dp
 from src.max.limiters import Limiter
 from src.max.middlewares import branch_lock, callback_lock
+from src.max.services import clear, stop
 from src.max.states import Admin, User
 from src.messages.attachments import AttachmentFactory
 from src.messages.buttons import Payload
 from src.messages.images import ImageFactory
 from src.messages.texts import TextFactory
-from src.settings import CHAT_ID, TOKEN, logger
+from src.settings import CHAT_ID, logger
 
 
 Limiter.activate()
-bot = Bot(TOKEN, auto_requests=False, after_input_media_delay=1.0)
-dp = Dispatcher(storage=Context)
 
 
 @dp.message_created(None, Command("admin"))
@@ -44,7 +43,7 @@ async def admin_selects_group(event: MessageCreated, context: Context) -> None:
     attachments = AttachmentFactory.from_rows(context.step, groups)
 
     message = await event.message.answer(AdminSelectionText.GROUP, attachments)
-    context.user_mid = message and message.message.body and message.message.body.mid
+    context.message_id = message and message.message.body and message.message.body.mid
 
 
 @dp.message_callback(Admin.State1, Payload.filter())
@@ -74,8 +73,7 @@ async def admin_confirms_selection(event: MessageCallback, context: Context, pay
 @callback_lock
 async def admin_gets_results(event: MessageCallback, context: Context, payload: Payload) -> None:
     if payload.index:
-        await event.edit(CommonText.STOP, [])
-        await clear(context)
+        await stop(context)
         return
 
     await event.delete()
@@ -106,14 +104,14 @@ async def admin_gets_results(event: MessageCallback, context: Context, payload: 
 @dp.message_created(None, CommandStart())
 @branch_lock(User)
 async def user_selects_group(event: MessageCreated, context: Context) -> None:
-    message = await bot.send_message(CHAT_ID, text=context.login)
-    context.admin_mid = message and message.message.body and message.message.body.mid
+    notice = await bot.send_message(CHAT_ID, text=context.entry_notice)
+    context.notice_id = notice and notice.message.body and notice.message.body.mid
 
     groups = await get_rows(UserStatement.GET_GROUPS)
     attachments = AttachmentFactory.from_rows(context.step, groups)
 
     message = await event.message.answer(UserSelectionText.GROUP, attachments)
-    context.user_mid = message and message.message.body and message.message.body.mid
+    context.message_id = message and message.message.body and message.message.body.mid
 
 
 @dp.message_callback(User.State1, Payload.filter())
@@ -154,8 +152,7 @@ async def user_confirms_selection(event: MessageCallback, context: Context, payl
 @callback_lock
 async def user_gets_first_question(event: MessageCallback, context: Context, payload: Payload) -> None:
     if payload.index:
-        await event.edit(CommonText.STOP, [])
-        await clear(context)
+        await stop(context)
         return
 
     tasks = await get_rows(UserStatement.GET_TASKS, context.test_id)
@@ -186,20 +183,20 @@ async def user_gets_first_question(event: MessageCallback, context: Context, pay
 
     attachments = await AttachmentFactory.for_task(context.step, text)
 
-    await event.edit(CommonText.PLACEHOLDER, attachments)
+    await event.edit(StatusText.PLACEHOLDER, attachments)
 
 
 @dp.message_callback(User.State5, Payload.filter())
 @callback_lock
 async def user_gets_next_question(event: MessageCallback, context: Context, payload: Payload) -> None:
-    await event.edit(CommonText.PROCESSING, [])
+    await event.edit(StatusText.PROCESSING, [])
 
     answer = context.options.popleft()[payload.index]
     context.answers.append(answer)
     context.points += answer.endswith("1")
 
     if not context.texts:
-        context.is_finished = True
+        context.status = StatusText.FINISHED
         answers = sorted(context.answers, key=lambda a: (len(a), a))
 
         if context.points != 30:
@@ -226,24 +223,12 @@ async def user_gets_next_question(event: MessageCallback, context: Context, payl
 
     attachments = await AttachmentFactory.for_task(context.step, text)
 
-    await event.edit(CommonText.PLACEHOLDER, attachments)
+    await event.edit(StatusText.PLACEHOLDER, attachments)
 
 
 @dp.message_created(Command("stop"))
-async def stop(_, context: Context) -> None:
-    if context.user_mid:
-        await bot.edit_message(context.user_mid, CommonText.STOP, [])
-
-    await clear(context)
-
-
-async def clear(context: Context) -> None:
-    logger.info("%s | %s | clear", context.user, context.stage)
-
-    if context.admin_mid:
-        await bot.edit_message(context.admin_mid, context.logout)
-
-    await context.clear()
+async def user_stops(_, context: Context) -> None:
+    await stop(context)
 
 
 async def main():

@@ -1,5 +1,5 @@
 from logging import INFO, basicConfig, getLogger
-from os import getenv
+from os import environ, getenv
 from pathlib import Path
 
 from sqlalchemy import URL
@@ -42,7 +42,7 @@ ASYNC_ENGINE = create_async_engine(
 
 ASYNC_SESSION = async_sessionmaker(ASYNC_ENGINE)
 
-TOKEN = read_secret("bot_token")
+environ["MAX_BOT_TOKEN"] = read_secret("bot_token")
 
 ADMINS = {int(user_id) for user_id in read_secret("bot_admins").split(",")}
 
