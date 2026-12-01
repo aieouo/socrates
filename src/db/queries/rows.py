@@ -15,14 +15,10 @@ async def get_rows(statement: str, *args) -> list[Row]:
         result = await async_connection.exec_driver_sql(statement, args)
         rows = result.all()
 
-        t3 = perf_counter_ns()
-
         logger.info(
-            "checkedout=%s | connect=%s | query=%s | len=%s",
+            "checkedout=%s | connect=%s",
             checked_out,
             (t2 - t1) // 1_000_000,
-            (t3 - t2) // 1_000_000,
-            len(rows),
         )
 
     return rows

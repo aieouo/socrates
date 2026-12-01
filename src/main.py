@@ -15,8 +15,9 @@ from src.constants.texts import AdminSelectionText, StatusText, UserSelectionTex
 from src.db.queries.results import add_result
 from src.db.queries.rows import get_rows
 from src.integrations.gigachat import GigaChat
+from src.max.bot import bot
 from src.max.contexts import Context
-from src.max.core import bot, dp
+from src.max.dispatcher import dp
 from src.max.limiters import Limiter
 from src.max.middlewares import branch_lock, callback_lock
 from src.max.services import clear, stop
@@ -28,15 +29,13 @@ from src.messages.texts import TextFactory
 from src.settings import CHAT_ID, logger
 
 
-Limiter.activate()
-
-
 @dp.message_created(None, Command("admin"))
 @branch_lock(Admin)
 async def admin_selects_group(event: MessageCreated, context: Context) -> None:
     logger.info("%s | is_admin=%s", context.user, context.is_admin)
 
     if not context.is_admin:
+        await clear(context)
         return
 
     groups = await get_rows(AdminStatement.GET_GROUPS)
@@ -196,7 +195,7 @@ async def user_gets_next_question(event: MessageCallback, context: Context, payl
     context.points += answer.endswith("1")
 
     if not context.texts:
-        context.status = StatusText.FINISHED
+        context.is_finished = True
         answers = sorted(context.answers, key=lambda a: (len(a), a))
 
         if context.points != 30:
@@ -233,6 +232,7 @@ async def user_stops(_, context: Context) -> None:
 
 async def main():
     try:
+        Limiter.activate()
         with ProcessPoolExecutor(cpu_count(), get_context("fork")) as executor:
             ImageFactory.EXECUTOR = executor
             await dp.start_polling(bot, skip_updates=True)

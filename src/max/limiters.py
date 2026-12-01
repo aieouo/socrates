@@ -22,7 +22,7 @@ class Injection:
         return cls._limiter.get()
 
     @classmethod
-    def reset(cls):
+    def reset(cls) -> None:
         cls._limiter.set(None)
 
 
@@ -66,13 +66,11 @@ class Limiter:
                     status = response.status
                     return response
         finally:
-            t4 = perf_counter_ns()
             logger.info(
-                "%s | limiter: user=%s total=%s | request=%s | status=%s",
+                "%s | limiter: user=%s total=%s | status=%s",
                 route,
                 limiter and (t2 - t1) // 1_000_000,
                 (t3 - t2) // 1_000_000,
-                (t4 - t3) // 1_000_000,
                 status,
             )
 

@@ -19,14 +19,18 @@ def walk(path: Path, prefix: str = "") -> None:
 
         if p.is_dir():
             walk(p, prefix + ("    " if i == len(paths) else "│   "))
-        elif p.suffix in {".py", ".ini", ".yaml", ".conf", ".toml"} or p.stem == "Dockerfile":
+
+        if p.suffix in {".py", ".ini", ".yaml", ".conf", ".toml"} or p.stem == "Dockerfile":
             with open(p, encoding="utf-8") as f:
-                files.append(f"# {'=' * 77}\n# {p.relative_to(root).as_posix()}\n\n{f.read()}")
+                files.append(f"# {'=' * 77}\n# {p.relative_to(root).as_posix()}\n\n{f.read()}".strip())
 
 
 if __name__ == "__main__":
-    root = Paths.BASE_DIR
+    root = Paths.MAXAPI_DIR
     walk(root)
 
-    with open(f"all_in_one_{root.name}.txt", "w", encoding="utf-8") as file:
-        file.write("\n".join([*tree, "", *files]))
+    with open(f"{root.name}_tree.txt", "w", encoding="utf-8") as file:
+        file.write("\n".join(tree))
+
+    with open(f"{root.name}_all_in_one.txt", "w", encoding="utf-8") as file:
+        file.write("\n\n".join(files))

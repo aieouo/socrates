@@ -41,11 +41,12 @@ class Context(MemoryContext):
 
     branch = Field()
     step = Field(default=0)
+    is_finished = Field(default=False)
 
-    status = Field()
     notice_id = Field()
 
-    timer = Field()
+    task = Field()
+
     message_id = Field()
 
     group_id = Field()
@@ -103,7 +104,7 @@ class Context(MemoryContext):
 
     @property
     def exit_notice(self) -> str:
-        return f"Статус: {self.status}\n{self.entry_notice}\n{self.result}"
+        return f"Статус: {'Завершено' if self.is_finished else 'Прервано'}\n{self.entry_notice}\n{self.result}"
 
     def next_state(self) -> None:
         self.step += 1

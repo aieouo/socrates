@@ -6,7 +6,7 @@ from maxapi.types import MessageCallback, MessageCreated
 
 from src.max.contexts import Context
 from src.max.limiters import Injection
-from src.max.services import stop, update_timer
+from src.max.services import clear, stop, update_timer
 from src.max.states import Admin, User
 from src.messages.buttons import Payload
 from src.settings import logger
@@ -63,6 +63,7 @@ def branch_lock(branch: Branch) -> MessageCreatedDecorator:
 def callback_lock(handler: MessageCallbackWrapper) -> MessageCallbackWrapper:
     async def wrapper(event: MessageCallback, context: Context, payload: Payload) -> None:
         if event.message is None:
+            await clear(context)
             return None
 
         async with context.lock:

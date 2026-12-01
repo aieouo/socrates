@@ -14,9 +14,7 @@ class UserSelectionText:
 class StatusText:
     PLACEHOLDER = "_"
     PROCESSING = "Обработка"
-    STOP = "Выполнение прервано"
-    STOPPED = "Прервано"
-    FINISHED = "Завершено"
+    STOPPED = "Выполнение прервано"
 
 
 class GigaChatText:

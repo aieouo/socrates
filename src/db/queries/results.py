@@ -35,11 +35,8 @@ async def add_result(
             ),
         )
 
-        t3 = perf_counter_ns()
-
         logger.info(
-            "checkedout=%s | connect=%s | query=%s",
+            "checkedout=%s | connect=%s",
             checked_out,
             (t2 - t1) // 1_000_000,
-            (t3 - t2) // 1_000_000,
         )
