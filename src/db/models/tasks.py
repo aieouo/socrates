@@ -41,6 +41,6 @@ class Task(Base):
     )
 
     test: Mapped["Test"] = relationship(
-        back_populates="questions",
+        back_populates="tasks",
         default=None,
     )

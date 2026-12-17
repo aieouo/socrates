@@ -12,54 +12,54 @@ class GroupScript:
     @classmethod
     async def all(cls) -> None:
         async with ASYNC_SESSION() as session:
-            stmt = select(Group).order_by(Group.name)
-            result = await session.scalars(stmt)
+            statement = select(Group).order_by(Group.name)
+            result = await session.scalars(statement)
 
-            for row in result:
-                print(row.id, row.name)
+            for group in result:
+                print(group.name)
 
     @classmethod
     async def backup(cls) -> None:
         Paths.GROUPS.parent.mkdir(exist_ok=True)
 
         async with ASYNC_SESSION() as session:
-            stmt = select(Group).options(selectinload(Group.students)).order_by(Group.name)
-            result = await session.scalars(stmt)
+            statement = select(Group).options(selectinload(Group.students)).order_by(Group.name)
+            result = await session.scalars(statement)
 
-            s = {row.name: [student.name for student in row.students] for row in result}
+            obj = {group.name: [student.name for student in group.students] for group in result}
 
         with open(Paths.GROUPS, "w", encoding="utf-8") as file:
-            file.write(dumps(s, ensure_ascii=False, indent=2))
+            file.write(dumps(obj, ensure_ascii=False, indent=2))
 
     @classmethod
-    async def create(cls, new_groups: dict[str, list[str]]) -> None:
+    async def create(cls, groups: dict[str, list[str]]) -> None:
         async with ASYNC_SESSION.begin() as session:
-            for new_group, new_students in new_groups.items():
-                stmt = select(Group).where(Group.name == new_group)
-                result = await session.execute(stmt)
+            for group_name, students in groups.items():
+                statement = select(Group).where(Group.name == group_name)
+                result = await session.execute(statement)
                 group = result.scalar_one_or_none()
 
                 if group is None:
-                    group = Group(name=new_group)
+                    group = Group(name=group_name)
                     session.add(group)
 
-                for new_student in new_students:
-                    stmt = select(Student).where(Student.name == new_student, Student.group == group)
-                    result = await session.execute(stmt)
+                for student_name in students:
+                    statement = select(Student).where(Student.name == student_name, Student.group == group)
+                    result = await session.execute(statement)
                     student = result.scalar_one_or_none()
 
                     if student is None:
-                        student = Student(name=new_student, group=group)
+                        student = Student(name=student_name, group=group)
                         session.add(student)
 
     @classmethod
-    async def delete(cls, group: str) -> None:
+    async def delete(cls, group_name: str) -> None:
         async with ASYNC_SESSION.begin() as session:
-            stmt = select(Group).where(Group.name == group)
-            row = await session.scalar(stmt)
+            statement = select(Group).where(Group.name == group_name)
+            group = await session.scalar(statement)
 
-            if row:
-                await session.delete(row)
+            if group:
+                await session.delete(group)
 
 
 async def main() -> None:

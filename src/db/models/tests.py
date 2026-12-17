@@ -24,7 +24,7 @@ class Test(Base):
         unique=True,
     )
 
-    questions: Mapped[list["Task"]] = relationship(
+    tasks: Mapped[list["Task"]] = relationship(
         back_populates="test",
         default_factory=list,
     )
